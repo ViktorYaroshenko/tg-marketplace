@@ -75,6 +75,7 @@ services:
       HTTPS_PROXY: ${BOT_HTTPS_PROXY:-}
       KAFKA_BROKER: kafka:29092
       KAFKA_TOPIC: stock.add.requested
+      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
     depends_on:
       kafka:
         condition: service_healthy

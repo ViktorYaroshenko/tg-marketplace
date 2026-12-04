@@ -25,10 +25,10 @@ type Chat struct {
 type Message struct {
 	MessageID int64  `json:"message_id"`
 	Chat      Chat   `json:"chat"`
+	From      *User  `json:"from"`
 	Text      string `json:"text"`
 	Date      int64  `json:"date"`
 }
-
 type Update struct {
 	UpdateID int64    `json:"update_id"`
 	Message  *Message `json:"message"`
@@ -55,6 +55,10 @@ func (e *TelegramAPIError) Error() string {
 	)
 }
 
+type User struct {
+	ID int64 `json:"id"`
+}
+
 func main() {
 	token := os.Getenv("TELEGRAM_BOT_TOKEN")
 	if token == "" {
@@ -79,6 +83,15 @@ func main() {
 	if err != nil || botID <= 0 {
 		log.Fatal("invalid Telegram bot ID")
 	}
+
+	allowed, err := parseAllowedUserIDs(
+		os.Getenv("TELEGRAM_ALLOWED_USER_IDS"),
+	)
+	if err != nil {
+		log.Fatalf("invalid TELEGRAM_ALLOWED_USER_IDS: %v", err)
+	}
+
+	log.Printf("Authorized users configured: %d", len(allowed))
 
 	writer := newProducer(broker, topic)
 	defer writer.Close()
@@ -137,6 +150,26 @@ func main() {
 			words := strings.Fields(update.Message.Text)
 
 			if len(words) > 0 && words[0] == "/add" {
+				if !isAuthorized(allowed, update.Message.From) {
+					log.Printf(
+						"Unauthorized /add request, update ID: %d",
+						update.UpdateID,
+					)
+
+					err := sendMessage(
+						ctx,
+						client,
+						token,
+						update.Message.Chat.ID,
+						"У вас нет прав на выполнение этой команды.",
+					)
+					if err != nil {
+						log.Println("Failed to send access denied message:", err)
+					}
+
+					offset = update.UpdateID + 1
+					continue
+				}
 				err := handleAddCommand(
 					ctx,
 					client,

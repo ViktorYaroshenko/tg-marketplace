@@ -343,3 +343,22 @@ go test -tags=integration -v -count=1 ./...
 - [ ] Redis.
 - [ ] Prometheus и Grafana.
 - [ ] Kubernetes.
+
+### Bot authorization
+
+Access to the `/add` command is restricted by a Telegram user ID allowlist.
+
+Configure `TELEGRAM_ALLOWED_USER_IDS` in `deploy/.env`:
+
+```dotenv
+TELEGRAM_ALLOWED_USER_IDS=123456789,987654321
+```
+
+- Only listed users can execute `/add`.
+- An empty allowlist denies access to all users.
+- Invalid IDs prevent the service from starting.
+- Unauthorized requests do not produce Kafka events.
+- The `/start` command remains publicly available.
+
+Authorization is based on the sender's Telegram user ID,
+not the chat ID.
