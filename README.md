@@ -362,3 +362,35 @@ TELEGRAM_ALLOWED_USER_IDS=123456789,987654321
 
 Authorization is based on the sender's Telegram user ID,
 not the chat ID.
+
+
+## Inventory Service (V5)
+
+Базовая реализация микросервиса управления товарными остатками.
+
+**Реализовано:**
+
+- Загрузка конфигурации через переменную окружения `DATABASE_URL`.
+- Подключение к PostgreSQL через `pgxpool`.
+- Проверка доступности базы данных при запуске.
+- Тайм-аут подключения — 5 секунд.
+- Graceful shutdown при получении SIGINT и SIGTERM.
+- Multi-stage Docker build с Go 1.25.
+- Запуск контейнера от непривилегированного пользователя.
+- Интеграция в Docker Compose с ожиданием готовности PostgreSQL.
+
+**Запуск из корня проекта:**
+
+```bash
+cd deploy
+docker compose up -d --build inventory
+docker compose logs -f inventory
+```
+
+**Остановка:**
+
+```bash
+docker compose stop inventory
+```
+
+Обработка событий Kafka и изменение товарных остатков будут реализованы в следующих этапах разработки.
