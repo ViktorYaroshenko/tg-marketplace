@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -10,9 +12,15 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	cfg, err := LoadConfig()
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	ctx, stop := signal.NotifyContext(
@@ -27,13 +35,19 @@ func main() {
 	pooldb, err := NewDB(dbCtx, cfg.DatabaseURL)
 	cancel()
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	defer pooldb.Close()
 
 	log.Print("Successfully connected to PostgreSQL")
-
-	<-ctx.Done()
+	handler := LogHandler{}
+	reader := NewConsumer(cfg)
+	defer reader.Close()
+	err = Consume(ctx, reader, handler)
+	if err != nil && !(ctx.Err() != nil && errors.Is(err, ctx.Err())) {
+		return fmt.Errorf("consumer failed: %w", err)
+	}
 	log.Print("Inventory service shutting down")
+	return nil
 }
